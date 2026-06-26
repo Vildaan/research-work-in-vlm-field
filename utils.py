@@ -38,7 +38,7 @@ def send_a_request(prompt_text, image_data):
         image_to_send = image_data
 
     try:
-        pred = model.inference(prompt_text, image_to_send, task="positioning", do_sample=False, temperature=0.1) #positioning
+        pred = model.inference(prompt_text, image_to_send, task="pointing")
         return pred
     finally:
         if temp_file_path is not None and os.path.exists(temp_file_path):
@@ -63,11 +63,46 @@ def get_coords_for_robot(pred, img, depth_image, depth_scale, intrin):
     if coord_camera is None:
         return None
 
-
-    px = int(round(px_vlm / 1000 * 640))
-    py = int(round(py_vlm / 1000 * 480))
-
-
-
     print(f"[UTILS] Camera 3D coords: {coord_camera}")
-    return robot.get_pos_from_cord(coord_camera, img, ang, pixel_center=[px, py])
+
+    n_ang = from_1000_to_640_scale(px_vlm, py_vlm, ang)
+
+    return robot.get_pos_from_cord(coord_camera, img, n_ang, pixel_center=[px_vlm, py_vlm])
+
+
+def from_1000_to_640_scale(x, y, angle):
+
+    width = 500
+    height = 500
+    distance = 10
+    x2 = x
+    y2 = y
+
+    #right bottom quadrant
+    if(x >= width and y >= height):
+        x2 = x - distance * math.cos(angle)
+        y2 = y - distance * math.sin(angle)
+    
+    #right top quadrant
+    if(x >= width and y < height):
+        x2 = x - distance * math.cos(angle)
+        y2 = y + distance * math.sin(angle)
+    
+    #left bottom quadrant
+    if(x < width and y >= height):
+        x2 = x + distance * math.cos(angle)
+        y2 = y - distance * math.sin(angle) 
+
+    #left top quadrant
+    if(x < width and y < height):
+        x2 = x + distance * math.cos(angle)
+        y2 = y + distance * math.sin(angle) 
+
+    x = x / 1000 * 640
+    y = y / 1000 * 480
+    x2 = x2 / 1000 * 640
+    y2 = y2 / 1000 * 480 
+
+    new_angle = math.atan2(y2 - y, x2 - x)
+
+    return new_angle
