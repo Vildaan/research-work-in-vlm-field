@@ -38,7 +38,7 @@ def send_a_request(prompt_text, image_data):
         image_to_send = image_data
 
     try:
-        pred = model.inference(prompt_text, image_to_send, task="pointing")
+        pred = model.inference(prompt_text, image_to_send, task="pointing", do_sample=False)
         return pred
     finally:
         if temp_file_path is not None and os.path.exists(temp_file_path):
